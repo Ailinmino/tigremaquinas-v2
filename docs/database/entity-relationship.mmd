@@ -1,0 +1,196 @@
+
+erDiagram
+    %% TIGRE MAQUINAS WEB
+    %% Entity Relationship Diagram V2.0
+    %% Revision 1.0
+    %% Date: 2026-12-08
+    %% Database: MariaDB
+    %% ORM: Prisma
+    %% 7 entities, 58 attributes, 7 foreign keys
+    %% All physical relations use RESTRICT
+
+    Category ||..o{ Product : classifies
+    Product ||--o{ ProductMedia : contains
+    Media ||--o{ ProductMedia : associated_with
+    Product ||--o{ ProductCompatibility : machine
+    Product ||--o{ ProductCompatibility : component
+    User ||..o{ AuditLog : author
+    User |o..o{ AuditLog : reviewer
+
+    Category {
+        INT_UNSIGNED id PK "Auto increment"
+        VARCHAR_100 name "Not null"
+        VARCHAR_120 slug UK "Not null"
+        ProductType productType "Not null"
+        BOOLEAN isActive "Default true"
+        INT_UNSIGNED sortOrder "Default 1"
+        DATETIME createdAt "UTC"
+        DATETIME updatedAt "UTC"
+        INT_UNSIGNED version "Default 1"
+    }
+
+    Product {
+        INT_UNSIGNED id PK "Auto increment"
+        INT_UNSIGNED categoryId FK "Not null"
+        VARCHAR_150 name "Not null"
+        VARCHAR_180 slug UK "Not null"
+        TEXT description "Not null"
+        BOOLEAN isActive "Default false"
+        DATETIME createdAt "UTC"
+        DATETIME updatedAt "UTC"
+        INT_UNSIGNED version "Default 1"
+    }
+
+    Media {
+        INT_UNSIGNED id PK "Auto increment"
+        VARCHAR_150 name "Not null"
+        VARCHAR_500 storageKey "Not null"
+        StorageType storageType "Not null"
+        MediaType type "Not null"
+        VARCHAR_100 mimeType "Nullable"
+        BIGINT_UNSIGNED fileSize "Nullable"
+        BOOLEAN isActive "Default true"
+        DATETIME createdAt "UTC"
+        DATETIME updatedAt "UTC"
+        INT_UNSIGNED version "Default 1"
+    }
+
+    ProductMedia {
+        INT_UNSIGNED productId PK,FK
+        INT_UNSIGNED mediaId PK,FK
+        INT_UNSIGNED sortOrder "Default 1"
+        BOOLEAN isPrimary "Default false"
+    }
+
+    ProductCompatibility {
+        INT_UNSIGNED machineId PK,FK
+        INT_UNSIGNED componentId PK,FK
+    }
+
+    User {
+        INT_UNSIGNED id PK "Auto increment"
+        VARCHAR_100 name "Not null"
+        VARCHAR_255 email UK "Not null"
+        VARCHAR_255 passwordHash "Not null"
+        UserRole role "Default COLLABORATOR"
+        BOOLEAN isActive "Default true"
+        DATETIME lastLoginAt "Nullable"
+        DATETIME createdAt "UTC"
+        DATETIME updatedAt "UTC"
+        INT_UNSIGNED version "Default 1"
+    }
+
+    AuditLog {
+        INT_UNSIGNED id PK "Auto increment"
+        INT_UNSIGNED userId FK "Not null"
+        INT_UNSIGNED reviewerId FK "Nullable"
+        EntityType entityType "Not null"
+        INT_UNSIGNED entityId "Nullable - logical reference"
+        AuditAction action "Not null"
+        AuditStatus status "Default PENDING"
+        JSON previousData "Nullable"
+        JSON newData "Nullable"
+        TEXT comment "Nullable"
+        DATETIME createdAt "UTC"
+        DATETIME reviewedAt "Nullable"
+        INT_UNSIGNED baseVersion "Nullable"
+    }
+
+    %% ENUMERATIONS
+
+    %% ProductType:
+    %% MACHINE
+    %% ACCESSORY
+    %% SPARE_PART
+
+    %% MediaType:
+    %% IMAGE
+    %% VIDEO
+    %% PDF
+
+    %% StorageType:
+    %% LOCAL
+    %% EXTERNAL
+
+    %% UserRole:
+    %% ADMIN
+    %% COLLABORATOR
+
+    %% EntityType:
+    %% PRODUCT
+    %% CATEGORY
+    %% MEDIA
+    %% USER
+
+    %% AuditAction:
+    %% CREATE
+    %% UPDATE
+    %% DELETE
+
+    %% AuditStatus:
+    %% PENDING
+    %% APPROVED
+    %% REJECTED
+
+    %% COMPOSITE PRIMARY KEYS
+
+    %% ProductMedia:
+    %% PRIMARY KEY (productId, mediaId)
+
+    %% ProductCompatibility:
+    %% PRIMARY KEY (machineId, componentId)
+
+    %% UNIQUE CONSTRAINTS
+
+    %% Category:
+    %% UNIQUE (slug)
+    %% UNIQUE (productType, name)
+
+    %% Product:
+    %% UNIQUE (slug)
+
+    %% User:
+    %% UNIQUE (email)
+
+    %% SECONDARY INDEXES
+
+    %% Category:
+    %% INDEX (productType, isActive, sortOrder)
+
+    %% Product:
+    %% INDEX (categoryId, isActive)
+
+    %% ProductMedia:
+    %% INDEX (mediaId)
+
+    %% ProductCompatibility:
+    %% INDEX (componentId)
+
+    %% AuditLog:
+    %% INDEX (entityType, entityId, createdAt)
+    %% INDEX (status, createdAt)
+    %% INDEX (userId)
+    %% INDEX (reviewerId)
+
+    %% REFERENTIAL INTEGRITY
+
+    %% All foreign keys:
+    %% ON DELETE RESTRICT
+    %% ON UPDATE RESTRICT
+
+    %% LOGICAL REFERENCES
+
+    %% AuditLog.entityType + AuditLog.entityId
+    %% identify the affected entity.
+    %% This is not a physical foreign key.
+
+    %% OPTIMISTIC CONCURRENCY CONTROL
+
+    %% Versioned entities:
+    %% Category
+    %% Product
+    %% Media
+    %% User
+
+    %% AuditLog.baseVersion identifies the expected version.
+    %% Additional affected versions are stored in JSON.
