@@ -1,4 +1,44 @@
+# Dependencies
+node_modules
+
+# Generated files
 .react-router
 build
-node_modules
+coverage
+.cache
+*.tsbuildinfo
+
+# Version control
+.git
+.gitignore
+
+# Environment variables and credentials
+.env
+.env.*
+.htpasswd
+.htpasswd.*
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Private files and backups
+privado
+backups
+respaldos
+
+# Editor configuration
+.vscode
+
+# Temporary files
+*.tmp
+*.temp
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Documentation
 README.md
