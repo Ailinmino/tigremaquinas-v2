@@ -1,0 +1,48 @@
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Dependencias
+/node_modules/
+
+# React Router
+/.react-router/
+/build/
+
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+
+# Archivos de autenticacion y seguridad
+.htpasswd
+.htpasswd.*
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Directorios privados y respaldos
+/privado/
+/backups/
+/respaldos/
+
+# Archivos temporales
+*.tmp
+*.temp
+*.log
+
+# Registros de npm
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Cache y pruebas
+/.cache/
+/coverage/
+*.tsbuildinfo
+
+# Configuraciones locales del editor
+/.vscode/*.local.json
