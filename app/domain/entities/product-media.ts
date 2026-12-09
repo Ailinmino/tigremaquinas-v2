@@ -1,0 +1,1 @@
+export type { ProductMedia } from "../../generated/prisma/browser";

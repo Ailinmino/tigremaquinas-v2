@@ -1,0 +1,1 @@
+export type { ProductCompatibility } from "../../generated/prisma/browser";

@@ -15,7 +15,10 @@
     "test:db:integrity": "tsx tests/integration/database-integrity.ts",
     "db:studio": "prisma studio --config=prisma.studio.config.ts --port 5555",
     "test:db:transaction": "tsx tests/integration/database-transaction.ts",
-    "test:db": "npm run test:db:connection && npm run test:db:crud && npm run test:db:integrity && npm run test:db:transaction && npm run test:db:connection"
+    "test:db": "npm run test:db:connection && npm run test:db:crud && npm run test:db:integrity && npm run test:db:transaction && npm run test:db:connection",
+    "test:domain:entities": "tsx tests/unit/domain-entities.ts",
+    "test:domain:contracts": "tsx tests/unit/domain-contracts.ts",
+    "test:domain": "npm run test:domain:entities && npm run test:domain:contracts"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "7.10.1",
