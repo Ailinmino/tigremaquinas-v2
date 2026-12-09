@@ -42,3 +42,6 @@ Desktop.ini
 
 # Documentation
 README.md
+
+# Prisma generated client
+app/generated/prisma

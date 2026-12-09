@@ -6,7 +6,16 @@
     "build": "react-router build",
     "dev": "react-router dev",
     "start": "react-router-serve ./build/server/index.js",
-    "typecheck": "react-router typegen && tsc"
+    "typecheck": "react-router typegen && tsc",
+    "db:generate": "prisma generate",
+    "prebuild": "npm run db:generate",
+    "pretypecheck": "npm run db:generate",
+    "test:db:connection": "tsx tests/integration/database-connection.ts",
+    "test:db:crud": "tsx tests/integration/database-crud.ts",
+    "test:db:integrity": "tsx tests/integration/database-integrity.ts",
+    "db:studio": "prisma studio --config=prisma.studio.config.ts --port 5555",
+    "test:db:transaction": "tsx tests/integration/database-transaction.ts",
+    "test:db": "npm run test:db:connection && npm run test:db:crud && npm run test:db:integrity && npm run test:db:transaction && npm run test:db:connection"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "7.10.1",
@@ -27,6 +36,7 @@
     "@types/react-dom": "^19.3.0",
     "prisma": "7.10.1",
     "tailwindcss": "^4.2.2",
+    "tsx": "4.23.15",
     "typescript": "^5.9.3",
     "vite": "^8.0.3"
   },
@@ -37,6 +47,7 @@
   },
   "allowScripts": {
     "prisma@7.10.1": true,
-    "@prisma/engines@7.10.1": true
+    "@prisma/engines@7.10.1": true,
+    "esbuild@0.28.2": true
   }
 }

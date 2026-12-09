@@ -46,3 +46,6 @@ pnpm-debug.log*
 
 # Configuraciones locales del editor
 /.vscode/*.local.json
+
+# Prisma generated client
+/app/generated/prisma/
