@@ -1,4 +1,3 @@
-
 # TIGRE MÁQUINAS — Reglas de Negocio
 
 ## 1. Información general
@@ -6,8 +5,8 @@
 - Proyecto: Tigre Máquinas Web
 - Documento: Business Rules
 - Versión del DER: 2.0
-- Revisión documental: 1.0
-- Fecha: 08/12/2026
+- Revisión documental: 1.2
+- Fecha: 10/12/2026
 - Capa responsable: Business
 - Lenguaje: TypeScript
 - ORM: Prisma
@@ -338,6 +337,69 @@ de compensación y recuperación.
 
 Toda modificación efectiva deberá incrementar version.
 
+### BR-MED-013 — Versionado de archivos físicos
+
+Cada reemplazo aprobado de un archivo LOCAL deberá generar
+una nueva referencia de almacenamiento controlada por el servidor.
+No se sobrescribirá el archivo anterior.
+
+Los cambios de nombre, metadatos o estado que no impliquen
+reemplazar el archivo conservarán su storageKey.
+No generarán copias físicas adicionales.
+
+Una nueva carga se tratará como un nuevo archivo, incluso si
+su contenido coincide con el anterior. La deduplicación y la
+comparación de contenido mediante hashes quedan fuera del alcance.
+
+### BR-MED-014 — Retención de archivos históricos
+
+Por cada recurso LOCAL se conservará el archivo vigente y
+hasta los cinco archivos físicos anteriores correspondientes
+a reemplazos aprobados.
+
+El límite se aplicará a referencias físicas distintas, no a
+la cantidad de registros AuditLog ni a los cambios de metadatos.
+La baja lógica no eliminará por sí sola el archivo vigente.
+
+La retención de archivos no limitará la conservación del historial
+JSON de auditoría. Para recursos EXTERNAL se conservarán las
+referencias históricas, sin descargar ni garantizar el contenido
+alojado por terceros.
+
+### BR-MED-015 — Recuperación manual
+
+Un archivo histórico disponible podrá recuperarse mediante
+una nueva operación autorizada y auditada, previa comprobación
+de su existencia, integridad y disponibilidad.
+
+La recuperación respetará los permisos, las aprobaciones y el
+control de concurrencia vigentes. La versión del registro deberá
+incrementarse; no se revertirá su contador ni se modificará
+el historial anterior.
+
+La restauración automática queda fuera del alcance inicial.
+Si un archivo ya no se conserva, se mantendrá su historial y
+se informará que no está disponible para recuperación.
+
+### BR-MED-016 — Limpieza y protección de referencias
+
+La eliminación física de archivos históricos excedentes deberá
+realizarse de manera controlada, después de confirmar el cambio
+correspondiente en MariaDB y verificar nuevamente las referencias.
+
+No se eliminarán archivos vigentes, utilizados por otros recursos,
+pertenecientes a propuestas pendientes ni necesarios para cumplir
+la retención de otro recurso. Estas protecciones prevalecerán
+sobre el límite ordinario de cinco archivos anteriores.
+
+La existencia de una referencia en un registro histórico resuelto,
+por sí sola, no impedirá eliminar un archivo que exceda la retención.
+La limpieza no modificará ni eliminará registros de auditoría.
+
+El procedimiento deberá contemplar fallos de almacenamiento y
+operaciones concurrentes, conforme a BR-MED-011 y BR-TRX-006.
+Su implementación se realizará durante el desarrollo multimedia.
+
 ## 7. Reglas de ProductMedia
 
 ### BR-PME-001 — Existencia de referencias
@@ -558,7 +620,17 @@ operaciones protegidas siguientes.
 | Aprobar solicitudes | Sí | No |
 | Rechazar solicitudes | Sí | No |
 | Consultar auditoría general | Sí | No |
-| Consultar solicitudes propias | Sí | Sí |
+| Consultar historial aprobado de categorías | Sí | Sí |
+| Consultar historial aprobado de productos | Sí | Sí |
+| Consultar historial aprobado de multimedia | Sí | Sí |
+| Consultar historial aprobado de asociaciones multimedia | Sí | Sí |
+| Consultar historial aprobado de compatibilidades | Sí | Sí |
+| Consultar solicitudes propias del catálogo | Sí | Sí |
+| Consultar solicitudes pendientes de otros usuarios | Sí | No |
+| Consultar solicitudes rechazadas de otros usuarios | Sí | No |
+| Consultar auditorías de administración de usuarios | Sí | No |
+| Modificar registros históricos resueltos | No | No |
+| Eliminar registros históricos | No | No |
 
 Las propuestas de operaciones no deberán interpretarse
 como modificaciones autorizadas.
@@ -629,7 +701,7 @@ Una solicitud PENDING deberá tener:
 
 ### BR-AUD-008 — Alta pendiente
 
-Una solicitud CREATE pendiente podrá tener entityId
+Una solicitud CREATE pendiente deberá tener entityId
 igual a NULL.
 
 El identificador se asignará cuando la entidad sea creada
@@ -648,7 +720,7 @@ de Business.
 previousData deberá representar los datos relevantes
 existentes antes de la operación.
 
-En una operación CREATE podrá ser NULL.
+En una operación CREATE deberá ser NULL.
 
 ### BR-AUD-011 — Datos nuevos
 
@@ -751,6 +823,153 @@ dentro de los datos JSON correspondientes.
 Todas las versiones requeridas deberán verificarse
 antes de confirmar los cambios.
 
+### BR-AUD-022 — Auditoría general
+
+La consulta integral de los registros de auditoría estará
+reservada a los administradores activos y autorizados.
+
+El permiso correspondiente será AUDIT_READ_ALL.
+
+### BR-AUD-023 — Auditoría compartida del catálogo
+
+Los administradores y colaboradores activos podrán consultar
+el historial de modificaciones aprobadas del catálogo.
+
+El permiso correspondiente será AUDIT_READ_CATALOG.
+
+Los registros accesibles deberán cumplir las siguientes
+condiciones:
+
+- status igual a APPROVED.
+- entityType igual a CATEGORY, PRODUCT o MEDIA.
+
+Las modificaciones de asociaciones multimedia y
+compatibilidades estarán comprendidas dentro del historial
+de PRODUCT.
+
+La consulta permitirá identificar los datos anteriores,
+los datos nuevos, el autor, el revisor y las fechas
+correspondientes.
+
+El acceso al historial no otorgará permisos para modificar,
+eliminar, aprobar ni rechazar registros.
+
+### BR-AUD-024 — Consulta de solicitudes propias
+
+Los administradores y colaboradores activos podrán consultar
+sus propias solicitudes relacionadas con el catálogo.
+
+El permiso correspondiente será AUDIT_READ_OWN.
+
+Los registros deberán corresponder al identificador
+del usuario autenticado y a una entidad del catálogo.
+
+Se permitirá consultar solicitudes PENDING, APPROVED
+y REJECTED, incluyendo los comentarios de resolución.
+
+### BR-AUD-025 — Restricciones de acceso del colaborador
+
+Los colaboradores no podrán consultar:
+
+- Solicitudes pendientes de otros usuarios.
+- Solicitudes rechazadas de otros usuarios.
+- Auditorías correspondientes a la administración de usuarios.
+
+Las restricciones deberán aplicarse tanto en los listados
+como en las consultas individuales.
+
+Los filtros proporcionados por el usuario no podrán ampliar
+el alcance autorizado por Business.
+
+### BR-AUD-026 — Protección de información histórica
+
+Los datos históricos deberán exponerse mediante contratos
+de salida controlados por la aplicación.
+
+No deberán exponerse credenciales, hashes, tokens,
+secretos de autenticación ni rutas internas de almacenamiento.
+
+La identificación del autor y del revisor deberá limitarse
+a la información necesaria para la trazabilidad.
+
+No se expondrán datos personales innecesarios ni archivos
+pendientes de aprobación pertenecientes a otros usuarios.
+
+### BR-AUD-027 — Utilización del historial de modificaciones
+
+El historial aprobado permitirá consultar los antecedentes
+de modificación de las entidades del catálogo como referencia
+para futuras operaciones.
+
+Las correcciones o eventuales restauraciones de información
+deberán generar nuevas operaciones sujetas a las reglas
+vigentes de autorización, concurrencia y auditoría.
+
+No se modificará el historial previamente registrado.
+
+### BR-AUD-028 — Construcción de snapshots internos
+
+Los estados históricos se construirán mediante selección explícita
+de atributos autorizados por entidad, sin copiar objetos completos
+de persistencia ni cuerpos de solicitudes HTTP.
+
+Los valores deberán ser serializables como JSON. Los tamaños de
+archivo BigInt se representarán mediante cadenas decimales sin
+pérdida de precisión. La ausencia de snapshot se persistirá como
+NULL de SQL. Se aplicarán controles complementarios de estructuras
+JSON y campos sensibles, sin sustituir las validaciones específicas.
+
+Los snapshots de Media conservarán storageKey para uso interno.
+Los de User podrán conservar el correo electrónico como dato
+administrativo, accesible únicamente por administradores autorizados.
+Se excluirán contraseñas, hashes, tokens y credenciales conforme
+a BR-AUD-012. Los contratos de salida excluirán las referencias
+internas de almacenamiento conforme a BR-AUD-026.
+
+### BR-AUD-029 — Identificación de operaciones sobre asociaciones
+
+Las operaciones de ProductMedia y ProductCompatibility se registrarán
+como UPDATE de PRODUCT. Los datos JSON deberán identificar scope
+(PRODUCT_MEDIA o PRODUCT_COMPATIBILITY), operation y las asociaciones
+anteriores y resultantes, así como las versiones afectadas.
+
+Las vinculaciones y desvinculaciones se identificarán expresamente
+mediante ATTACH y DETACH; las modificaciones de asociaciones multimedia
+mediante UPDATE. La referencia principal de una compatibilidad será
+el identificador de la máquina y deberán conservarse también el
+identificador y la versión del componente afectado.
+
+La estructura específica deberá validarse en cada ABML y durante
+la resolución de propuestas. El registro común no sustituye estas
+validaciones ni garantiza por sí solo la identificación persistente.
+
+### BR-AUD-030 — Conservación del historial multimedia
+
+Los registros resueltos conservarán permanentemente sus metadatos
+y referencias históricas dentro de las operaciones ordinarias,
+incluso cuando los archivos físicos hayan sido eliminados conforme
+a BR-MED-014 y BR-MED-016.
+
+La consulta de archivos históricos deberá utilizar mecanismos
+controlados por el servidor, verificar permisos y disponibilidad,
+y no exponer storageKey directamente al navegador.
+
+### BR-AUD-031 — Coherencia del registro inicial
+
+Las operaciones directas requerirán el permiso de gestión específico
+del alcance y se registrarán inicialmente como APPROVED. Las propuestas
+requerirán el permiso correspondiente y se registrarán como PENDING.
+Category y User no admitirán propuestas pendientes.
+
+CREATE requerirá newData no nulo, previousData y baseVersion iguales a NULL,
+y entityId asignado exclusivamente cuando el alta se haya confirmado.
+UPDATE y DELETE requerirán entityId, previousData, newData y baseVersion
+válidos. Business deberá verificar que estos valores representen
+la operación efectiva o propuesta.
+
+El autor deberá obtenerse del contexto autenticado y autorizado
+por el servidor, nunca de datos proporcionados por el navegador.
+
 ## 12. Política de publicación
 
 | Operación pendiente | Comportamiento público |
@@ -813,6 +1032,16 @@ mediante procedimientos complementarios.
 
 No se considerarán automáticamente reversibles
 mediante un rollback de MariaDB.
+
+### BR-TRX-007 — Cliente transaccional compartido
+
+Las operaciones relacionadas utilizarán el mismo cliente transaccional.
+Los componentes comunes de registro de auditoría recibirán dicho cliente
+y no abrirán transacciones independientes.
+
+Los errores deberán propagarse al responsable de la transacción para
+permitir el rollback. Las excepciones controladas no deberán ocultarse
+ni convertirse en confirmaciones parciales.
 
 ## 14. Control de concurrencia
 
@@ -890,6 +1119,17 @@ para forzar la aprobación de una propuesta.
 
 Los cambios deberán revisarse sobre los datos vigentes.
 
+### BR-OCC-012 — Rango de versiones
+
+Las versiones esperadas deberán ser enteros positivos comprendidos
+entre 1 y 4294967295, de acuerdo con el tipo UnsignedInt del DER.
+No se permitirá incrementar una versión que haya alcanzado su límite.
+
+La escritura condicional deberá afectar exactamente un registro.
+La ausencia de filas modificadas se tratará como conflicto en una
+operación sobre una entidad previamente identificada. Business deberá
+distinguir los registros inexistentes cuando corresponda.
+
 ## 15. Casos mínimos de prueba
 
 | Identificador | Caso | Resultado esperado |
@@ -934,6 +1174,38 @@ Los cambios deberán revisarse sobre los datos vigentes.
 | TC-038 | Acceso directo a ruta de almacenamiento no autorizada | Rechazo |
 | TC-039 | Actualización de archivo multimedia pendiente | Versión publicada intacta |
 | TC-040 | Error durante aprobación con múltiples productos | Rollback completo |
+| TC-041 | Colaborador consulta historial aprobado de categorías | Permitido |
+| TC-042 | Colaborador consulta historial aprobado de productos | Permitido |
+| TC-043 | Colaborador consulta historial aprobado de multimedia | Permitido |
+| TC-044 | Colaborador consulta historial aprobado de asociaciones y compatibilidades | Permitido |
+| TC-045 | Colaborador consulta solicitudes propias del catálogo en cualquier estado | Permitido |
+| TC-046 | Colaborador consulta solicitud pendiente de otro usuario | Acceso impedido |
+| TC-047 | Colaborador consulta solicitud rechazada de otro usuario | Acceso impedido |
+| TC-048 | Colaborador consulta auditorías de administración de usuarios | Acceso impedido |
+| TC-049 | Colaborador intenta ampliar su acceso mediante filtros de auditoría | Acceso no ampliado |
+| TC-050 | Colaborador consulta individualmente una auditoría no autorizada | Acceso impedido |
+| TC-051 | Exposición de rutas internas o credenciales en historial del catálogo | Impedida |
+| TC-052 | Usuario desactivado consulta historial administrativo | Acceso impedido |
+| TC-053 | Administrador consulta auditoría general | Permitido |
+| TC-054 | Colaborador intenta modificar o eliminar un registro histórico | Rechazo |
+| TC-055 | Corrección de información basada en una versión histórica | Nueva operación auditada |
+| TC-056 | Modificación de metadatos sin reemplazo físico | Mismo storageKey y ningún archivo adicional |
+| TC-057 | Reemplazo aprobado de archivo local | Nueva referencia sin sobrescribir la anterior |
+| TC-058 | Sexto reemplazo de archivo local | Vigente y cinco anteriores conservados; excedentes elegibles para limpieza |
+| TC-059 | Cambios sucesivos de metadatos | No consumen cupos de retención física |
+| TC-060 | Archivo excedente utilizado por otro recurso o propuesta pendiente | Eliminación impedida |
+| TC-061 | Limpieza de archivo histórico sin otras referencias protegidas | Historial de auditoría intacto |
+| TC-062 | Recuperación manual de archivo histórico disponible | Nueva operación autorizada, auditada y versionada |
+| TC-063 | Solicitud de recuperación de archivo ya eliminado | Se informa indisponibilidad y se conserva el historial |
+| TC-064 | Recurso histórico consultado sin autorización | Acceso impedido |
+| TC-065 | Snapshot interno de Media y contrato de salida | Referencia conservada internamente y no expuesta al navegador |
+| TC-066 | Snapshot de User con atributos sensibles adicionales | Atributos sensibles excluidos |
+| TC-067 | Serialización de tamaño BigInt | Cadena decimal sin pérdida de precisión |
+| TC-068 | Asociación multimedia o compatibilidad auditada | Alcance, operación, referencias y versiones identificables |
+| TC-069 | Registro inicial de auditoría con permiso insuficiente | Rechazo antes de persistencia |
+| TC-070 | Incremento de versión en su límite máximo | Rechazo sin modificación |
+| TC-071 | Error de auditoría dentro de la transacción de negocio | Rollback de todos los cambios relacionados |
+| TC-072 | Nueva carga con contenido idéntico | Se trata como nuevo archivo sin deduplicación |
 
 Los casos de prueba constituyen criterios iniciales
 de aceptación.
@@ -950,10 +1222,12 @@ hayan sido implementados ni ejecutados.
 - Formatos de imágenes permitidos.
 - Optimización y compresión de archivos.
 - Persistencia del almacenamiento durante despliegues.
-- Mecanismos de recuperación y limpieza de archivos.
+- Implementación de recuperación manual y limpieza de archivos conforme a la retención definida.
 - Validaciones de URLs externas.
 - Estrategia de bloqueos e aislamiento transaccional.
-- Formato definitivo de los datos JSON de auditoría.
+- Validación específica del formato JSON de propuestas y asociaciones durante sus ABML.
+- Consulta autorizada de auditoría y sanitización de contratos de salida.
+- Implementación de rutas controladas de acceso a archivos históricos.
 - Tratamiento seguro de propuestas desactualizadas.
 - Inicialización segura del primer administrador.
 
@@ -962,3 +1236,5 @@ hayan sido implementados ni ejecutados.
 | Revisión | Fecha | Descripción |
 |---|---|---|
 | 1.0 | 08/12/2026 | Consolidación de reglas funcionales, permisos, auditoría, transacciones, concurrencia y criterios de aceptación. |
+| 1.1 | 09/12/2026 | Incorporación de auditoría compartida del catálogo, restricciones de acceso por rol, protección de información histórica y ampliación de criterios de aceptación. |
+| 1.2 | 10/12/2026 | Política de retención multimedia, recuperación manual, snapshots internos, identificación de asociaciones, coherencia del registro transaccional y ampliación de criterios de aceptación. |

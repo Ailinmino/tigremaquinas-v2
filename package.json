@@ -10,15 +10,28 @@
     "db:generate": "prisma generate",
     "prebuild": "npm run db:generate",
     "pretypecheck": "npm run db:generate",
+    "db:studio": "prisma studio --config=prisma.studio.config.ts --port 5555",
     "test:db:connection": "tsx tests/integration/database-connection.ts",
     "test:db:crud": "tsx tests/integration/database-crud.ts",
     "test:db:integrity": "tsx tests/integration/database-integrity.ts",
-    "db:studio": "prisma studio --config=prisma.studio.config.ts --port 5555",
     "test:db:transaction": "tsx tests/integration/database-transaction.ts",
     "test:db": "npm run test:db:connection && npm run test:db:crud && npm run test:db:integrity && npm run test:db:transaction && npm run test:db:connection",
     "test:domain:entities": "tsx tests/unit/domain-entities.ts",
     "test:domain:contracts": "tsx tests/unit/domain-contracts.ts",
-    "test:domain": "npm run test:domain:entities && npm run test:domain:contracts"
+    "test:domain": "npm run test:domain:entities && npm run test:domain:contracts",
+    "test:business:errors": "tsx tests/unit/business-errors.ts",
+    "test:business:validation": "tsx tests/unit/business-validation.ts",
+    "test:business:authorization": "tsx tests/unit/business-authorization.ts",
+    "test:business:concurrency:unit": "tsx tests/unit/business-concurrency.ts",
+    "test:business:audit-snapshot": "tsx tests/unit/business-audit-snapshot.ts",
+    "test:business:audit:unit": "tsx tests/unit/business-audit.ts",
+    "test:business:transaction": "tsx tests/integration/business-transaction.ts",
+    "test:business:concurrency:integration": "tsx tests/integration/business-concurrency.ts",
+    "test:business:audit:integration": "tsx tests/integration/business-audit.ts",
+    "test:business:unit": "npm run test:business:errors && npm run test:business:validation && npm run test:business:authorization && npm run test:business:concurrency:unit && npm run test:business:audit-snapshot && npm run test:business:audit:unit",
+    "test:business:integration": "npm run test:db:connection && npm run test:business:transaction && npm run test:business:concurrency:integration && npm run test:business:audit:integration && npm run test:db:connection",
+    "test:business": "npm run test:business:unit && npm run test:business:integration",
+    "test": "npm run test:domain && npm run test:db && npm run test:business"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "7.10.1",
@@ -29,7 +42,8 @@
     "isbot": "^5.1.36",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.3"
+    "react-router": "^8.5.3",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@react-router/dev": "^8.5.3",
